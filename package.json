@@ -1,0 +1,51 @@
+{
+  "name": "taboor",
+  "version": "0.1.0",
+  "description": "See which jobs will get stuck in your BullMQ queue before you deploy",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "taboor": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "tsx --test test/*.test.ts",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "dependencies": {
+    "jiti": "^2"
+  },
+  "peerDependencies": {
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4",
+    "typescript": "^5",
+    "zod": "^4"
+  },
+  "author": "Sameh Dheir",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SamehDheir/taboor.git"
+  },
+  "homepage": "https://github.com/SamehDheir/taboor#readme",
+  "bugs": {
+    "url": "https://github.com/SamehDheir/taboor/issues"
+  },
+  "keywords": [
+    "bullmq",
+    "queue",
+    "zod",
+    "breaking-changes",
+    "ci",
+    "cli",
+    "typescript"
+  ]
+}

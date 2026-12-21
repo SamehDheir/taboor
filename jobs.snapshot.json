@@ -1,0 +1,34 @@
+{
+  "invoice.create": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "orderId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "orderId"
+    ]
+  },
+  "email.send": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "to": {
+        "type": "string"
+      },
+      "template": {
+        "type": "string",
+        "enum": [
+          "welcome",
+          "reset"
+        ]
+      }
+    },
+    "required": [
+      "to",
+      "template"
+    ]
+  }
+}
