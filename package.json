@@ -22,13 +22,13 @@
     "jiti": "^2"
   },
   "peerDependencies": {
-    "zod": "^4"
+    "zod": "^4.2.0"
   },
   "devDependencies": {
     "@types/node": "^22",
     "tsx": "^4",
     "typescript": "^5",
-    "zod": "^4"
+    "zod": "^4.2.0"
   },
   "author": "Sameh Dheir",
   "repository": {
