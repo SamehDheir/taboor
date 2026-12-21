@@ -15,14 +15,19 @@ const USAGE = `taboor <snapshot|check> [--jobs jobs.ts] [--snapshot jobs.snapsho
 
 async function load(file: string): Promise<Snapshot> {
   const jiti = createJiti(import.meta.url);
-  const jobs = await jiti.import<Record<string, any>>(resolve(file), { default: true });
+  const jobs = await jiti.import<Record<string, any>>(resolve(file), {
+    default: true,
+  });
   return Object.fromEntries(
     Object.entries(jobs).map(([name, schema]) => {
       if (typeof schema?.["~standard"] !== "object" || !schema._zod) {
         throw new Error(`"${name}" is not a Zod 4 schema`);
       }
       // "input": fields with defaults are optional for the reader
-      return [name, schema["~standard"].jsonSchema.input({ target: "draft-2020-12" })];
+      return [
+        name,
+        schema["~standard"].jsonSchema.input({ target: "draft-2020-12" }),
+      ];
     }),
   );
 }
@@ -37,22 +42,32 @@ async function main(): Promise<number> {
     },
   });
   const [command] = positionals;
-  if ((command !== "snapshot" && command !== "check") || !["rolling", "drain-old"].includes(values.mode)) {
+  if (
+    (command !== "snapshot" && command !== "check") ||
+    !["rolling", "drain-old"].includes(values.mode)
+  ) {
     console.log(USAGE);
     return 2;
   }
   const current = await load(values.jobs);
   if (command === "snapshot") {
     writeFileSync(values.snapshot, JSON.stringify(current, null, 2) + "\n");
-    console.log(`Saved ${Object.keys(current).length} job(s) to ${values.snapshot}`);
+    console.log(
+      `Saved ${Object.keys(current).length} job(s) to ${values.snapshot}`,
+    );
     return 0;
   }
-  if (!existsSync(values.snapshot)) throw new Error(`No snapshot at ${values.snapshot}. Run "taboor snapshot" first.`);
+  if (!existsSync(values.snapshot))
+    throw new Error(
+      `No snapshot at ${values.snapshot}. Run "taboor snapshot" first.`,
+    );
   const before: Snapshot = JSON.parse(readFileSync(values.snapshot, "utf8"));
-  const issues = compare(before, current).filter((i) => values.mode === "rolling" || i.breaks !== "forward");
+  const issues = compare(before, current).filter(
+    (i) => values.mode === "rolling" || i.breaks !== "forward",
+  );
   const jobs = [...new Set([...Object.keys(before), ...Object.keys(current)])];
   console.log(report(jobs, issues));
-  return issues.length ? 1 : 0;
+  return issues.some((i) => !i.warning) ? 1 : 0;
 }
 
 main().then(
