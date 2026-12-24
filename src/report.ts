@@ -22,12 +22,7 @@ export function report(jobs: string[], issues: Issue[]): string {
   const out: string[] = [""];
   let broken = 0;
   for (const job of jobs) {
-    const mine = issues.filter(
-      (i) =>
-        i.path === job ||
-        i.path.startsWith(`${job}.`) ||
-        i.path.startsWith(`${job}[]`),
-    );
+    const mine = issues.filter((i) => i.job === job);
     if (!mine.length) {
       out.push(
         `  ${paint("bold", job)}  ${paint("green", "■ ■ ■ ──▶")} ${paint("dim", "flows")}`,

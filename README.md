@@ -23,7 +23,7 @@ taboor compares your job schemas with the last saved version and tells you first
 npm install -D taboor
 ```
 
-Requires Node 20+ and Zod 4.2+.
+Requires Node 22+ and Zod 4.2+.
 
 ## Usage
 
