@@ -1,6 +1,6 @@
 {
   "name": "taboor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "See which jobs will get stuck in your BullMQ queue before you deploy",
   "license": "MIT",
   "type": "module",
