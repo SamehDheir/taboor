@@ -2,7 +2,7 @@
 
 All notable changes to Taboor will be documented in this file.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-24
 
 ### Fixed
 - Fixed job identification in compatibility reports.
