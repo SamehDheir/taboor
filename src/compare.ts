@@ -3,6 +3,7 @@ export type Snapshot = Record<string, Schema>;
 
 /** backward: new worker reads old jobs. forward: old worker reads new jobs. */
 export interface Issue {
+  job: string;
   path: string;
   message: string;
   breaks: "backward" | "forward" | "both";
@@ -20,10 +21,16 @@ const stable = (v: unknown): string =>
       : x,
   );
 
-function diff(a: Schema, b: Schema, path: string, out: Issue[]): void {
+function diff(
+  a: Schema,
+  b: Schema,
+  path: string,
+  out: Issue[],
+  job: string,
+): void {
   if (same(a, b)) return;
   const add = (p: string, message: string, breaks: Issue["breaks"]) => {
-    out.push({ path: p, message, breaks });
+    out.push({ job, path: p, message, breaks });
   };
 
   if (a.type !== b.type) return add(path, "type or shape changed", "both");
@@ -66,7 +73,7 @@ function diff(a: Schema, b: Schema, path: string, out: Issue[]): void {
           add(p, "field became required", "backward");
         if (oldReq.has(key) && !newReq.has(key))
           add(p, "field became optional", "forward");
-        diff(before, after, p, out);
+        diff(before, after, p, out, job);
       }
     }
     const rest = ({ properties, required, ...r }: Schema) => r;
@@ -76,7 +83,7 @@ function diff(a: Schema, b: Schema, path: string, out: Issue[]): void {
   }
 
   if (a.type === "array" && a.items && b.items) {
-    diff(a.items, b.items, `${path}[]`, out);
+    diff(a.items, b.items, `${path}[]`, out, job);
     const rest = ({ items, ...r }: Schema) => r;
     if (!same(rest(a), rest(b)))
       add(path, "array rules changed, review manually", "both");
@@ -91,12 +98,18 @@ export function compare(before: Snapshot, after: Snapshot): Issue[] {
   const out: Issue[] = [];
   for (const job of Object.keys(before)) {
     if (!Object.hasOwn(after, job))
-      out.push({ path: job, message: "job removed", breaks: "backward" });
-    else diff(before[job], after[job], job, out);
+      out.push({
+        job,
+        path: job,
+        message: "job removed",
+        breaks: "backward",
+      });
+    else diff(before[job], after[job], job, out, job);
   }
   for (const job of Object.keys(after)) {
     if (!Object.hasOwn(before, job))
       out.push({
+        job,
         path: job,
         message: "new job: deploy workers before producers",
         breaks: "forward",

@@ -47,3 +47,58 @@ test("new job is only a warning", () => {
   const [issue] = compare({}, { j: z.toJSONSchema(base) });
   assert.equal(issue.warning, true);
 });
+
+test("optional field becoming required breaks backward compatibility", () =>
+  assert.deepEqual(
+    run(
+      base.extend({ locale: z.string().optional() }),
+      base.extend({ locale: z.string() }),
+    ),
+    ["j.locale:backward"],
+  ));
+
+test("required field becoming optional breaks forward compatibility", () =>
+  assert.deepEqual(
+    run(
+      base.extend({ locale: z.string() }),
+      base.extend({ locale: z.string().optional() }),
+    ),
+    ["j.locale:forward"],
+  ));
+
+test("enum expansion breaks forward compatibility", () =>
+  assert.deepEqual(
+    run(base, base.extend({ kind: z.enum(["a", "b", "c"]) })),
+    ["j.kind:forward"],
+  ));
+
+test("enum replacement reports both directions", () =>
+  assert.deepEqual(
+    run(base, base.extend({ kind: z.enum(["b", "c"]) })),
+    ["j.kind:backward", "j.kind:forward"],
+  ));
+
+test("nested required field is detected", () =>
+  assert.deepEqual(
+    run(
+      z.object({
+        profile: z.object({ id: z.string() }),
+      }),
+      z.object({
+        profile: z.object({
+          id: z.string(),
+          locale: z.string(),
+        }),
+      }),
+    ),
+    ["j.profile.locale:backward"],
+  ));
+
+test("adding a required field to a strict object reports both directions", () =>
+  assert.deepEqual(
+    run(
+      z.object({ id: z.string() }).strict(),
+      z.object({ id: z.string(), locale: z.string() }).strict(),
+    ),
+    ["j.locale:backward", "j.locale:forward"],
+  ));
