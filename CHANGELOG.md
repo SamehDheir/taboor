@@ -21,7 +21,7 @@ All notable changes to Taboor will be documented in this file.
 - Updated GitHub Actions to v7.
 - Added Node.js 26 to the CI testing matrix.
 
-## [0.3.0] - Unreleased
+## [0.3.0] - 2026-12-24
 
 ### Added
 
