@@ -7,9 +7,10 @@ _taboor (طابور) is Arabic for "queue"._
 ## Why
 
 You add a required field, deploy, and jobs queued a minute ago start failing.
+
 taboor compares your job schemas with the last saved version and tells you first:
 
-```
+```text
   email.send
   old jobs  ■ ■ ■ ──✕  new worker
       locale: required field added
@@ -23,7 +24,7 @@ taboor compares your job schemas with the last saved version and tells you first
 npm install -D taboor
 ```
 
-Requires Node 22+ and Zod 4.2+.
+Requires Node.js 22+ and Zod 4.2+.
 
 ## Usage
 
@@ -66,16 +67,50 @@ After the change is deployed, run `snapshot` again.
 
 ## Options
 
-| Option       | Default              |
-| ------------ | -------------------- |
-| `--jobs`     | `jobs.ts`            |
-| `--snapshot` | `jobs.snapshot.json` |
-| `--mode`     | `rolling`            |
+| Option              | Default              | Description        |
+| ------------------- | -------------------- | ------------------ |
+| `--jobs <file>`     | `jobs.ts`            | Jobs schema file   |
+| `--snapshot <file>` | `jobs.snapshot.json` | Snapshot file      |
+| `--mode <mode>`     | `rolling`            | Compatibility mode |
+
+### Modes
 
 - `rolling`: old and new workers run side by side.
 - `drain-old`: all workers restart at once, so only already queued jobs matter.
 
-Exit codes: `0` ok, `1` breaking change, `2` error.
+### Help and Version
+
+Display CLI usage:
+
+```bash
+npx taboor --help
+```
+
+Or use the shorthand:
+
+```bash
+npx taboor -h
+```
+
+Display the installed package version:
+
+```bash
+npx taboor --version
+```
+
+Or use the shorthand:
+
+```bash
+npx taboor -v
+```
+
+### Exit Codes
+
+| Code | Meaning                            |
+| ---- | ---------------------------------- |
+| `0`  | Compatible or warnings only        |
+| `1`  | Breaking changes detected          |
+| `2`  | Invalid arguments or runtime error |
 
 ## In CI
 
