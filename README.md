@@ -18,6 +18,12 @@ taboor compares your job schemas with the last saved version and tells you first
   stuck: 1 of 1. Don't deploy yet.
 ```
 
+## Demo
+
+See how Taboor detects a breaking schema change before deployment.
+
+![Taboor CLI Demo](./assets/taboor-demo.gif)
+
 ## Install
 
 ```bash
