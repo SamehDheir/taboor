@@ -20,9 +20,9 @@ taboor compares your job schemas with the last saved version and tells you first
 
 ## Demo
 
-See how Taboor detects a breaking schema change before deployment.
+See Taboor in action: clean schema checks, new job warnings, and breaking changes detected before deployment.
 
-![Taboor CLI Demo](./assets/taboor-demo.gif)
+![Taboor CLI Demo showing clean checks, warnings, and breaking changes](./assets/taboor-demo.gif)
 
 ## Install
 
