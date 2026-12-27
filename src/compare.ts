@@ -38,10 +38,21 @@ function diff(
   if (a.enum && b.enum) {
     const removed = a.enum.filter((v: unknown) => !b.enum.includes(v));
     const added = b.enum.filter((v: unknown) => !a.enum.includes(v));
+
     if (removed.length)
       add(path, `enum values removed: ${removed.join(", ")}`, "backward");
+
     if (added.length)
       add(path, `enum values added: ${added.join(", ")}`, "forward");
+
+    const withoutEnum = (schema: Schema) =>
+      Object.fromEntries(
+        Object.entries(schema).filter(([key]) => key !== "enum"),
+      );
+
+    if (!same(withoutEnum(a), withoutEnum(b)))
+      add(path, "constraints changed, review manually", "both");
+
     return;
   }
 
