@@ -67,16 +67,15 @@ test("required field becoming optional breaks forward compatibility", () =>
   ));
 
 test("enum expansion breaks forward compatibility", () =>
-  assert.deepEqual(
-    run(base, base.extend({ kind: z.enum(["a", "b", "c"]) })),
-    ["j.kind:forward"],
-  ));
+  assert.deepEqual(run(base, base.extend({ kind: z.enum(["a", "b", "c"]) })), [
+    "j.kind:forward",
+  ]));
 
 test("enum replacement reports both directions", () =>
-  assert.deepEqual(
-    run(base, base.extend({ kind: z.enum(["b", "c"]) })),
-    ["j.kind:backward", "j.kind:forward"],
-  ));
+  assert.deepEqual(run(base, base.extend({ kind: z.enum(["b", "c"]) })), [
+    "j.kind:backward",
+    "j.kind:forward",
+  ]));
 
 test("nested required field is detected", () =>
   assert.deepEqual(
@@ -102,3 +101,27 @@ test("adding a required field to a strict object reports both directions", () =>
     ),
     ["j.locale:backward", "j.locale:forward"],
   ));
+
+test("enum changes do not hide other constraint changes", () => {
+  const issues = compare(
+    {
+      j: {
+        type: "string",
+        enum: ["a", "b"],
+        minLength: 1,
+      },
+    },
+    {
+      j: {
+        type: "string",
+        enum: ["a"],
+        minLength: 3,
+      },
+    },
+  );
+
+  assert.deepEqual(
+    issues.map((i) => `${i.path}:${i.breaks}`),
+    ["j:backward", "j:both"],
+  );
+});
