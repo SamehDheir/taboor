@@ -91,6 +91,7 @@ async function main(): Promise<number> {
   const [command] = positionals;
 
   if (
+    positionals.length !== 1 ||
     (command !== "snapshot" && command !== "check") ||
     !["rolling", "drain-old"].includes(values.mode)
   ) {
@@ -101,10 +102,7 @@ async function main(): Promise<number> {
   const current = await load(values.jobs);
 
   if (command === "snapshot") {
-    writeFileSync(
-      values.snapshot,
-      JSON.stringify(current, null, 2) + "\n",
-    );
+    writeFileSync(values.snapshot, JSON.stringify(current, null, 2) + "\n");
 
     console.log(
       `Saved ${Object.keys(current).length} job(s) to ${values.snapshot}`,
@@ -119,17 +117,13 @@ async function main(): Promise<number> {
     );
   }
 
-  const before: Snapshot = JSON.parse(
-    readFileSync(values.snapshot, "utf8"),
-  );
+  const before: Snapshot = JSON.parse(readFileSync(values.snapshot, "utf8"));
 
   const issues = compare(before, current).filter(
     (i) => values.mode === "rolling" || i.breaks !== "forward",
   );
 
-  const jobs = [
-    ...new Set([...Object.keys(before), ...Object.keys(current)]),
-  ];
+  const jobs = [...new Set([...Object.keys(before), ...Object.keys(current)])];
 
   console.log(report(jobs, issues));
 

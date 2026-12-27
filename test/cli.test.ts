@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 
 const cliPath = resolve("src/cli.ts");
 
@@ -55,4 +56,25 @@ test("-v displays the package version", () => {
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), `taboor ${packageJson.version}`);
+});
+
+test("rejects unexpected positional arguments", () => {
+  const directory = mkdtempSync(join(tmpdir(), "taboor-test-"));
+  const snapshotPath = join(directory, "jobs.snapshot.json");
+
+  try {
+    const result = runCli(
+      "snapshot",
+      "unexpected",
+      "--jobs",
+      "examples/jobs.ts",
+      "--snapshot",
+      snapshotPath,
+    );
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stdout, /Usage: taboor/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
