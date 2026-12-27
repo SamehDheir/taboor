@@ -19,3 +19,45 @@ test("keeps similarly prefixed job names separate", () => {
   assert.match(output, /email\s+.*flows/);
   assert.match(output, /stuck: 1 of 2/);
 });
+
+test("reports warnings separately from a clear line", () => {
+  const issues: Issue[] = [
+    {
+      job: "email.send",
+      path: "email.send",
+      message: "new job: deploy workers before producers",
+      breaks: "forward",
+      warning: true,
+    },
+  ];
+
+  const output = report(["email.send"], issues);
+
+  assert.match(output, /careful/);
+  assert.match(output, /warnings: 1 of 1/i);
+  assert.doesNotMatch(output, /the line is clear\./);
+});
+
+test("reports breaking changes and warnings together", () => {
+  const issues: Issue[] = [
+    {
+      job: "invoice.create",
+      path: "invoice.create.orderId",
+      message: "type or shape changed",
+      breaks: "both",
+    },
+    {
+      job: "report.generate",
+      path: "report.generate",
+      message: "new job: deploy workers before producers",
+      breaks: "forward",
+      warning: true,
+    },
+  ];
+
+  const output = report(["invoice.create", "report.generate"], issues);
+
+  assert.match(output, /stuck: 1 of 2/);
+  assert.match(output, /warnings: 1 of 2/);
+  assert.doesNotMatch(output, /the line is clear\./);
+});

@@ -21,6 +21,7 @@ const lanes = [
 export function report(jobs: string[], issues: Issue[]): string {
   const out: string[] = [""];
   let broken = 0;
+  let warned = 0;
   for (const job of jobs) {
     const mine = issues.filter((i) => i.job === job);
     if (!mine.length) {
@@ -31,6 +32,7 @@ export function report(jobs: string[], issues: Issue[]): string {
       continue;
     }
     if (mine.every((i) => i.warning)) {
+      warned++;
       out.push(
         `  ${paint("bold", job)}  ${paint("yellow", "■ ■ ■ ──?")} ${paint("dim", "careful")}`,
       );
@@ -56,11 +58,25 @@ export function report(jobs: string[], issues: Issue[]): string {
     }
     out.push("");
   }
-  out.push(
-    broken
-      ? paint("red", `  stuck: ${broken} of ${jobs.length}. Don't deploy yet.`)
-      : paint("green", "  the line is clear."),
-    "",
-  );
+  if (broken) {
+    out.push(
+      paint("red", `  stuck: ${broken} of ${jobs.length}. Don't deploy yet.`),
+    );
+  }
+
+  if (warned) {
+    out.push(
+      paint(
+        "yellow",
+        `  warnings: ${warned} of ${jobs.length}. Review before deploying.`,
+      ),
+    );
+  }
+
+  if (!broken && !warned) {
+    out.push(paint("green", "  the line is clear."));
+  }
+
+  out.push("");
   return out.join("\n");
 }
