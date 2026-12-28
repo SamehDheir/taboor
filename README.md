@@ -93,7 +93,7 @@ Each snapshot is stored as a separate JSON file:
     └── v1.1.0.json
 ```
 
-**3. Check the current schemas against historical snapshots:**
+**3. Check the current schemas against historical snapshots using rolling mode:**
 
 ```bash
 npx taboor check \
@@ -103,6 +103,15 @@ npx taboor check \
 ```
 
 Taboor checks all retained historical snapshots and reports the source snapshot responsible for each compatibility issue.
+
+**Drain-old mode:**
+
+```bash
+npx taboor check \
+  --jobs src/jobs.ts \
+  --history-dir .taboor/history \
+  --mode drain-old
+```
 
 ### Historical Snapshot Retention
 
