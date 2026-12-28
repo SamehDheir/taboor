@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { createJiti } from "jiti";
 import { compare, type Snapshot } from "./compare.js";
 import { report } from "./report.js";
+import { saveHistoricalSnapshot } from "./history.js";
 
 const USAGE = `Usage: taboor <snapshot|check> [options]
 
@@ -16,6 +17,8 @@ Commands:
 Options:
   --jobs <file>            Jobs schema file (default: jobs.ts)
   --snapshot <file>        Snapshot file (default: jobs.snapshot.json)
+  --history-dir <directory> Historical snapshots directory
+  --snapshot-id <id>        Historical snapshot ID (requires --history-dir)
   --mode <mode>            rolling or drain-old (default: rolling)
   -h, --help               Show this help message
   -v, --version            Show version number
@@ -55,12 +58,17 @@ async function load(file: string): Promise<Snapshot> {
       }
 
       // "input": fields with defaults are optional for the reader
-      return [
-        name,
-        schema["~standard"].jsonSchema.input({
-          target: "draft-2020-12",
-        }),
-      ];
+      const jsonSchema = schema["~standard"].jsonSchema.input({
+        target: "draft-2020-12",
+      });
+
+      const serialized = JSON.stringify(jsonSchema);
+
+      if (serialized === undefined) {
+        throw new Error(`Could not serialize schema for job "${name}".`);
+      }
+
+      return [name, JSON.parse(serialized)];
     }),
   );
 }
@@ -72,6 +80,8 @@ async function main(): Promise<number> {
       jobs: { type: "string", default: "jobs.ts" },
       snapshot: { type: "string", default: "jobs.snapshot.json" },
       mode: { type: "string", default: "rolling" },
+      "history-dir": { type: "string" },
+      "snapshot-id": { type: "string" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -99,9 +109,53 @@ async function main(): Promise<number> {
     return 2;
   }
 
+  // Validate historical snapshot options.
+  if (
+    values["snapshot-id"] !== undefined &&
+    values["history-dir"] === undefined
+  ) {
+    throw new Error("--snapshot-id requires --history-dir.");
+  }
+
+  if (
+    command === "snapshot" &&
+    values["history-dir"] !== undefined &&
+    values["snapshot-id"] === undefined
+  ) {
+    throw new Error(
+      "--history-dir requires --snapshot-id when creating a historical snapshot.",
+    );
+  }
+
+  if (
+    command === "check" &&
+    (values["history-dir"] !== undefined || values["snapshot-id"] !== undefined)
+  ) {
+    throw new Error("Historical snapshot checks are not supported yet.");
+  }
+
   const current = await load(values.jobs);
 
   if (command === "snapshot") {
+    // Save a historical snapshot when the history options are provided.
+    if (
+      values["history-dir"] !== undefined &&
+      values["snapshot-id"] !== undefined
+    ) {
+      const saved = await saveHistoricalSnapshot(
+        values["history-dir"],
+        values["snapshot-id"],
+        current,
+      );
+
+      console.log(
+        `Saved historical snapshot "${saved.id}" with ${Object.keys(current).length} job(s) to ${values["history-dir"]}`,
+      );
+
+      return 0;
+    }
+
+    // Preserve the existing single-snapshot behavior.
     writeFileSync(values.snapshot, JSON.stringify(current, null, 2) + "\n");
 
     console.log(
@@ -134,8 +188,10 @@ main().then(
   (code) => {
     process.exitCode = code;
   },
-  (err) => {
-    console.error(`taboor: ${err.message}`);
+  (err: unknown) => {
+    console.error(
+      `taboor: ${err instanceof Error ? err.message : String(err)}`,
+    );
     process.exitCode = 2;
   },
 );
