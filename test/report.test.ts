@@ -61,3 +61,55 @@ test("reports breaking changes and warnings together", () => {
   assert.match(output, /warnings: 1 of 2/);
   assert.doesNotMatch(output, /the line is clear\./);
 });
+
+test("includes historical snapshot IDs in issue details", () => {
+  const issues = [
+    {
+      job: "invoice.create",
+      path: "invoice.create.orderId",
+      message: "type or shape changed",
+      breaks: "backward" as const,
+      sourceSnapshotId: "v1.0.0",
+    },
+    {
+      job: "invoice.create",
+      path: "invoice.create.orderId",
+      message: "type or shape changed",
+      breaks: "both" as const,
+      sourceSnapshotId: "v1.1.0",
+    },
+  ];
+
+  const output = report(["invoice.create"], issues);
+
+  assert.match(output, /\[v1\.0\.0\]/);
+  assert.match(output, /\[v1\.1\.0\]/);
+});
+
+test("reports warnings alongside breaking changes for the same job", () => {
+  const issues = [
+    {
+      job: "invoice.create",
+      path: "invoice.create.orderId",
+      message: "type or shape changed",
+      breaks: "backward" as const,
+      sourceSnapshotId: "v1.0.0",
+    },
+    {
+      job: "invoice.create",
+      path: "invoice.create",
+      message: "new job: deploy workers before producers",
+      breaks: "forward" as const,
+      warning: true,
+      sourceSnapshotId: "v2.0.0",
+    },
+  ];
+
+  const output = report(["invoice.create"], issues);
+
+  assert.match(output, /stuck: 1 of 1/);
+  assert.match(output, /warnings: 1 of 1/);
+  assert.match(output, /\[v1\.0\.0\]/);
+  assert.match(output, /\[v2\.0\.0\]/);
+  assert.match(output, /new job:/);
+});
