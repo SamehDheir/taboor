@@ -48,8 +48,6 @@ Use the same schemas in your producers and workers.
 
 ### Single Snapshot Workflow
 
-**2. Save the current schema:**
-
 ```bash
 npx taboor snapshot --jobs src/jobs.ts
 ```
