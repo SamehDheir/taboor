@@ -4,15 +4,19 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { createJiti } from "jiti";
+
 import { compare, type Snapshot } from "./compare.js";
 import { report } from "./report.js";
-import { saveHistoricalSnapshot } from "./history.js";
+
+import { loadHistoricalSnapshots, saveHistoricalSnapshot } from "./history.js";
+
+import { compareHistorical, type HistoricalMode } from "./history-compare.js";
 
 const USAGE = `Usage: taboor <snapshot|check> [options]
 
 Commands:
   snapshot                 Save the current schemas
-  check                    Compare schemas with the saved snapshot
+  check                    Compare schemas with a saved or historical snapshot
 
 Options:
   --jobs <file>            Jobs schema file (default: jobs.ts)
@@ -127,11 +131,10 @@ async function main(): Promise<number> {
     );
   }
 
-  if (
-    command === "check" &&
-    (values["history-dir"] !== undefined || values["snapshot-id"] !== undefined)
-  ) {
-    throw new Error("Historical snapshot checks are not supported yet.");
+  if (command === "check" && values["snapshot-id"] !== undefined) {
+    throw new Error(
+      "--snapshot-id can only be used with the snapshot command.",
+    );
   }
 
   const current = await load(values.jobs);
@@ -163,6 +166,34 @@ async function main(): Promise<number> {
     );
 
     return 0;
+  }
+
+  // Check against retained historical snapshots.
+  if (values["history-dir"] !== undefined) {
+    const snapshots = await loadHistoricalSnapshots(values["history-dir"]);
+
+    if (snapshots.length === 0) {
+      throw new Error(
+        `No historical snapshots found in "${values["history-dir"]}". Save a historical snapshot first.`,
+      );
+    }
+
+    const issues = compareHistorical(
+      snapshots,
+      current,
+      values.mode as HistoricalMode,
+    );
+
+    const jobs = [
+      ...new Set([
+        ...snapshots.flatMap((snapshot) => Object.keys(snapshot.schemas)),
+        ...Object.keys(current),
+      ]),
+    ];
+
+    console.log(report(jobs, issues));
+
+    return issues.some((issue) => !issue.warning) ? 1 : 0;
   }
 
   if (!existsSync(values.snapshot)) {

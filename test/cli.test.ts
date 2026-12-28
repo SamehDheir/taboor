@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { saveHistoricalSnapshot } from "../src/history.js";
 
 const cliPath = resolve("src/cli.ts");
 
@@ -203,6 +204,130 @@ test("preserves the legacy single-snapshot CLI workflow", () => {
 
     assert.equal(checked.status, 0, checked.stderr);
     assert.match(checked.stdout, /the line is clear/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("checks all historical snapshots through the CLI", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "taboor-history-check-"));
+  const historyDir = join(directory, "history");
+  const baselinePath = join(directory, "baseline.json");
+
+  try {
+    const baselineResult = runCli(
+      "snapshot",
+      "--jobs",
+      "examples/jobs.ts",
+      "--snapshot",
+      baselinePath,
+    );
+
+    assert.equal(baselineResult.status, 0, baselineResult.stderr);
+
+    const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
+
+    const v1 = structuredClone(baseline);
+    v1["invoice.create"].properties.orderId = {
+      type: "boolean",
+    };
+
+    const v2 = structuredClone(baseline);
+    v2["invoice.create"].properties.orderId = {
+      type: "number",
+    };
+
+    await saveHistoricalSnapshot(historyDir, "v1.0.0", v1);
+    await saveHistoricalSnapshot(historyDir, "v1.1.0", v2);
+
+    const result = runCli(
+      "check",
+      "--jobs",
+      "examples/jobs.ts",
+      "--history-dir",
+      historyDir,
+      "--mode",
+      "rolling",
+    );
+
+    assert.equal(result.status, 1, result.stderr);
+
+    assert.match(result.stdout, /\[v1\.0\.0\]/);
+    assert.match(result.stdout, /\[v1\.1\.0\]/);
+    assert.match(result.stdout, /stuck:/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects historical checks when no snapshots exist", () => {
+  const directory = mkdtempSync(join(tmpdir(), "taboor-empty-history-"));
+
+  try {
+    const result = runCli(
+      "check",
+      "--jobs",
+      "examples/jobs.ts",
+      "--history-dir",
+      join(directory, "history"),
+    );
+
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /no historical snapshots/i);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("drain-old checks all historical snapshots without forward issues or warnings", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "taboor-drain-old-"));
+  const historyDir = join(directory, "history");
+  const baselinePath = join(directory, "baseline.json");
+
+  try {
+    const baselineResult = runCli(
+      "snapshot",
+      "--jobs",
+      "examples/jobs.ts",
+      "--snapshot",
+      baselinePath,
+    );
+
+    assert.equal(baselineResult.status, 0, baselineResult.stderr);
+
+    const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
+
+    const v1 = structuredClone(baseline);
+    v1["invoice.create"].properties.orderId = {
+      type: "boolean",
+    };
+    delete v1["email.send"];
+
+    const v2 = structuredClone(baseline);
+    v2["invoice.create"].properties.orderId = {
+      type: "number",
+    };
+    delete v2["email.send"];
+
+    await saveHistoricalSnapshot(historyDir, "v1.0.0", v1);
+    await saveHistoricalSnapshot(historyDir, "v1.1.0", v2);
+
+    const result = runCli(
+      "check",
+      "--jobs",
+      "examples/jobs.ts",
+      "--history-dir",
+      historyDir,
+      "--mode",
+      "drain-old",
+    );
+
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /\[v1\.0\.0\]/);
+    assert.match(result.stdout, /\[v1\.1\.0\]/);
+    assert.match(result.stdout, /old jobs/);
+    assert.doesNotMatch(result.stdout, /new jobs/);
+    assert.doesNotMatch(result.stdout, /warnings:/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
