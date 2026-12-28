@@ -2,6 +2,58 @@
 
 All notable changes to Taboor will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Added historical snapshot storage with a dedicated directory.
+- Added support for saving and loading multiple historical snapshots.
+- Added snapshot metadata, including format version, snapshot ID, and creation timestamp.
+- Added `--history-dir` and `--snapshot-id` CLI options.
+- Added historical compatibility checks against all retained snapshots.
+- Added backward compatibility checks across historical versions.
+- Added forward compatibility checks against the latest historical snapshot in rolling mode.
+- Added historical snapshot IDs to compatibility reports.
+- Added manual retention support without automatic snapshot deletion.
+
+### Changed
+
+- Extended the `check` command to support historical snapshots.
+- Updated compatibility reports to identify the historical snapshot responsible for an issue.
+- Improved reporting when breaking changes and warnings affect the same job.
+- Preserved the existing single-snapshot workflow.
+
+### Documentation
+
+- Updated README with historical snapshot creation and checking workflows.
+- Documented manual snapshot retention and Git tracking.
+- Added examples for rolling and drain-old historical compatibility checks.
+- Updated CLI options and CI usage examples.
+
+### Tests
+
+- Added historical snapshot storage tests.
+- Added historical compatibility engine tests.
+- Added CLI integration tests for rolling and drain-old modes.
+- Added report tests for historical source identification and combined warnings and breaking changes.
+- Verified legacy single-snapshot compatibility.
+
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- Added --help and -h CLI options.
+- Added --version and -v CLI options.
+- Added CLI usage instructions and exit codes.
+
+### Documentation
+
+- Updated README with CLI options, help, version, and exit codes.
+
+### Tests
+
+- Added automated tests for CLI help and version commands.
+
 ## [0.2.0] - 2026-12-24
 
 ### Fixed
@@ -20,19 +72,3 @@ All notable changes to Taboor will be documented in this file.
 - Raised the minimum supported Node.js version from 20 to 22.
 - Updated GitHub Actions to v7.
 - Added Node.js 26 to the CI testing matrix.
-
-## [0.3.0] - 2026-12-24
-
-### Added
-
-- Added --help and -h CLI options.
-- Added --version and -v CLI options.
-- Added CLI usage instructions and exit codes.
-
-### Documentation
-
-- Updated README with CLI options, help, version, and exit codes.
-
-### Tests
-
-- Added automated tests for CLI help and version commands.
