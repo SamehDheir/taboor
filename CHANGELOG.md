@@ -6,7 +6,7 @@ All notable changes to Taboor will be documented in this file.
 
 ### Added
 
-- Added historical snapshot storage with a dedicated directory.
+- Added historical snapshot storage using a dedicated directory.
 - Added support for saving and loading multiple historical snapshots.
 - Added snapshot metadata, including format version, snapshot ID, and creation timestamp.
 - Added `--history-dir` and `--snapshot-id` CLI options.
@@ -14,12 +14,12 @@ All notable changes to Taboor will be documented in this file.
 - Added backward compatibility checks across historical versions.
 - Added forward compatibility checks against the latest historical snapshot in rolling mode.
 - Added historical snapshot IDs to compatibility reports.
-- Added manual retention support without automatic snapshot deletion.
+- Added manual snapshot retention without automatic deletion.
 
 ### Changed
 
 - Extended the `check` command to support historical snapshots.
-- Updated compatibility reports to identify the historical snapshot responsible for an issue.
+- Updated compatibility reports to identify the historical snapshot responsible for each issue.
 - Improved reporting when breaking changes and warnings affect the same job.
 - Preserved the existing single-snapshot workflow.
 
@@ -35,15 +35,16 @@ All notable changes to Taboor will be documented in this file.
 - Added historical snapshot storage tests.
 - Added historical compatibility engine tests.
 - Added CLI integration tests for rolling and drain-old modes.
-- Added report tests for historical source identification and combined warnings and breaking changes.
+- Added reporting tests for historical source identification.
+- Added tests for combined warnings and breaking changes.
 - Verified legacy single-snapshot compatibility.
 
 ## [0.3.0] - 2026-12-24
 
 ### Added
 
-- Added --help and -h CLI options.
-- Added --version and -v CLI options.
+- Added `--help` and `-h` CLI options.
+- Added `--version` and `-v` CLI options.
 - Added CLI usage instructions and exit codes.
 
 ### Documentation
