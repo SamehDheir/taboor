@@ -8,7 +8,7 @@ _taboor (طابور) is Arabic for "queue"._
 
 You add a required field, deploy, and jobs queued a minute ago start failing.
 
-taboor compares your job schemas with the last saved version and tells you first:
+Taboor compares your job schemas with saved snapshots and tells you first:
 
 ```text
   email.send
@@ -46,7 +46,7 @@ export default {
 
 Use the same schemas in your producers and workers.
 
-**2. Save the current shape and commit the file:**
+### Single Snapshot Workflow
 
 ```bash
 npx taboor snapshot --jobs src/jobs.ts
@@ -58,7 +58,64 @@ npx taboor snapshot --jobs src/jobs.ts
 npx taboor check --jobs src/jobs.ts
 ```
 
-After the change is deployed, run `snapshot` again.
+After deploying a compatible change, update the saved snapshot again.
+
+This workflow preserves the existing single-snapshot behavior.
+
+### Historical Snapshots
+
+Taboor also supports multiple historical snapshots. This is useful when old jobs remain in your BullMQ queue and may be retried after several deployments.
+
+**1. Create a historical snapshot:**
+
+```bash
+npx taboor snapshot \
+  --jobs src/jobs.ts \
+  --history-dir .taboor/history \
+  --snapshot-id v1.0.0
+```
+
+**2. Save another snapshot after a subsequent deployment:**
+
+```bash
+npx taboor snapshot \
+  --jobs src/jobs.ts \
+  --history-dir .taboor/history \
+  --snapshot-id v1.1.0
+```
+
+Each snapshot is stored as a separate JSON file:
+
+```text
+.taboor/
+└── history/
+    ├── v1.0.0.json
+    └── v1.1.0.json
+```
+
+**3. Check the current schemas against historical snapshots:**
+
+```bash
+npx taboor check \
+  --jobs src/jobs.ts \
+  --history-dir .taboor/history \
+  --mode rolling
+```
+
+Taboor checks all retained historical snapshots and reports the source snapshot responsible for each compatibility issue.
+
+### Historical Snapshot Retention
+
+Taboor uses manual retention.
+
+- Every valid JSON snapshot in the configured history directory participates in compatibility checks.
+- Snapshots are never deleted automatically.
+- Users are responsible for removing old snapshots when no retained or retryable jobs depend on them.
+- Historical snapshots are regular JSON files and can be tracked in Git.
+- Taboor does not automatically execute Git operations.
+- Corrupted or unsupported `.json` snapshots cause checks to fail instead of being silently skipped.
+
+**Important:** Create snapshots in deployment order. Historical snapshots are ordered by their `createdAt` timestamp. If timestamps are identical, snapshot IDs provide a deterministic tie-breaker. Do not rely on semantic version sorting to determine deployment order.
 
 ## What it catches
 
@@ -73,16 +130,25 @@ After the change is deployed, run `snapshot` again.
 
 ## Options
 
-| Option              | Default              | Description        |
-| ------------------- | -------------------- | ------------------ |
-| `--jobs <file>`     | `jobs.ts`            | Jobs schema file   |
-| `--snapshot <file>` | `jobs.snapshot.json` | Snapshot file      |
-| `--mode <mode>`     | `rolling`            | Compatibility mode |
+| Option                      | Default              | Description                                    |
+| --------------------------- | -------------------- | ---------------------------------------------- |
+| `--jobs <file>`             | `jobs.ts`            | Jobs schema file                               |
+| `--snapshot <file>`         | `jobs.snapshot.json` | Legacy snapshot file                           |
+| `--history-dir <directory>` | —                    | Historical snapshots directory                 |
+| `--snapshot-id <id>`        | —                    | Historical snapshot ID (snapshot command only) |
+| `--mode <mode>`             | `rolling`            | Compatibility mode                             |
 
 ### Modes
 
+**Single Snapshot Workflow**
+
 - `rolling`: old and new workers run side by side.
 - `drain-old`: all workers restart at once, so only already queued jobs matter.
+
+**Historical Snapshot Workflow**
+
+- `rolling`: checks backward compatibility against all retained historical snapshots and forward compatibility against the latest historical snapshot. New-job warnings are reported once.
+- `drain-old`: checks backward compatibility against all retained historical snapshots. Forward compatibility issues and new-job warnings are ignored because old workers are expected to stop running.
 
 ### Help and Version
 
@@ -120,15 +186,28 @@ npx taboor -v
 
 ## In CI
 
+For the legacy single-snapshot workflow:
+
 ```yaml
 - run: npm ci
 - run: npx taboor check --jobs src/jobs.ts
 ```
 
+For historical compatibility checks:
+
+```yaml
+- run: npm ci
+- run: npx taboor check --jobs src/jobs.ts --history-dir .taboor/history --mode rolling
+```
+
+Make sure the historical snapshot files are available in the CI checkout.
+
 ## Limits
 
 - Unions and constraint changes (such as `min` or `max`) are flagged for manual review.
 - `.refine()` and `.transform()` logic is not checked.
+- Historical compatibility depends on the snapshots retained in the configured directory. Taboor does not inspect Redis or determine whether old BullMQ jobs still exist.
+- A historical snapshot only represents the schema captured when it was created.
 
 ## License
 
