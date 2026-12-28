@@ -4,6 +4,8 @@ All notable changes to Taboor will be documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Added
 
 - Added historical snapshot storage using a dedicated directory.
